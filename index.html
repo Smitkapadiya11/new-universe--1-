@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beyond</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22none%22 stroke=%22%23c9b8ff%22/%3E%3C/svg%3E">
+<meta name="claude:search" content="A wordless generative artwork: an endless flight through bubble universes, each a live 3D slice of a fractal that exists in up to eleven dimensions, rendered by raymarching on the graphics card. Every visit is seeded by true randomness and the moment of opening, so its colours, alien glyph script and sound tuning never repeat. Drag to look, scroll or pinch to zoom without limit into ever-deeper nested multiverses, tap to leap to another universe.">
+<style>
+:root{color-scheme:dark;--fg:#e9e4ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#v{position:fixed;inset:0;width:100%;height:100%;image-rendering:auto}
+#sig{position:fixed;left:clamp(14px,3vw,30px);top:clamp(14px,3vw,30px);width:min(46vw,260px);height:auto;opacity:.9;pointer-events:none;mix-blend-mode:screen}
+#dims{position:fixed;left:50%;bottom:clamp(18px,4vh,34px);transform:translateX(-50%);display:flex;gap:9px;pointer-events:none}
+#dims i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.14);transition:background .6s,box-shadow .6s,transform .6s}
+#dims i.on{background:var(--fg);box-shadow:0 0 12px var(--fg);transform:scale(1.15)}
+#bar{position:fixed;right:clamp(12px,3vw,28px);top:50%;transform:translateY(-50%);display:grid;gap:12px}
+#bar button{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:var(--fg);cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(6px);transition:border-color .3s,transform .2s}
+#bar button:active{transform:scale(.92)}
+#bar button[aria-pressed=true]{border-color:var(--fg);box-shadow:0 0 14px color-mix(in srgb,var(--fg) 40%,transparent)}
+#bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+#gate{position:fixed;inset:0;display:grid;place-items:center;background:#000;z-index:5;cursor:pointer;transition:opacity 1.6s ease}
+#gate.gone{opacity:0;pointer-events:none}
+#gate canvas{width:min(70vw,420px);height:auto}
+#orb{position:absolute;width:74px;height:74px;border-radius:50%;border:1px solid var(--fg);box-shadow:0 0 30px var(--fg),inset 0 0 20px var(--fg);animation:breath 3.2s ease-in-out infinite;background:transparent;cursor:pointer}
+@keyframes breath{50%{transform:scale(1.18);opacity:.55}}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:40px;opacity:0;pointer-events:none;transition:opacity 1.2s}
+#hint.show{opacity:.75}
+#hint svg{width:58px;height:58px;fill:none;stroke:var(--fg);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+#nogl{position:fixed;inset:0;display:none;place-items:center}
+#nogl svg{width:90px;height:90px;stroke:var(--fg);fill:none;stroke-width:1.4}
+@media(max-width:600px){#bar{top:auto;bottom:64px;transform:none;right:12px;grid-auto-flow:row}#hint{gap:24px}#hint svg{width:46px;height:46px}}
+</style>
+<canvas id="v" aria-label="An endless flight through higher-dimensional bubble universes"></canvas>
+<canvas id="sig" aria-hidden="true"></canvas>
+<div id="dims" aria-hidden="true"></div>
+<nav id="bar" aria-label="Controls">
+  <button id="bLeap" aria-label="Leap to another universe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button>
+  <button id="bHue" aria-label="Shift the colours"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 3v16M7.5 11h9"/></svg></button>
+  <button id="bStill" aria-label="Freeze time" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="bSound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12h3l3-7 4 14 3-9 2 4h5"/></svg></button>
+</nav>
+<div id="hint" aria-hidden="true">
+  <svg viewBox="0 0 60 60"><path d="M22 34V18a4 4 0 0 1 8 0v12"/><path d="M30 28a4 4 0 0 1 8 0v4"/><path d="M38 30a4 4 0 0 1 8 0v10c0 8-5 14-13 14h-2c-6 0-9-3-12-8l-6-9a4 4 0 0 1 6-5l3 4"/><path d="M8 12h10M12 8l-4 4 4 4M52 12H42M48 8l4 4-4 4"/></svg>
+  <svg viewBox="0 0 60 60"><circle cx="20" cy="30" r="5"/><circle cx="40" cy="30" r="5"/><path d="M12 30H4M8 26l-4 4 4 4M48 30h8M52 26l4 4-4 4"/><path d="M30 10v8M30 42v8"/></svg>
+  <svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="6"/><circle cx="30" cy="30" r="14" opacity=".6"/><circle cx="30" cy="30" r="22" opacity=".3"/></svg>
+</div>
+<div id="nogl" aria-label="This device cannot draw the piece"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22"/><path d="M14 46L46 14"/></svg></div>
+<div id="gate" role="button" aria-label="Enter"><canvas id="gateGlyphs" aria-hidden="true"></canvas><div id="orb"></div></div>
+
+<script>
+{
+/* ============ a seed that has never existed before and never will again ============ */
+const rnd32 = new Uint32Array(4); (self.crypto || window.msCrypto).getRandomValues(rnd32);
+let entropy = (rnd32[0] ^ (Date.now() >>> 0) ^ Math.floor(performance.now() * 1000)) >>> 0;
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+let R = mulberry(entropy ^ rnd32[1]);
+addEventListener("pointermove", (e) => { entropy = (Math.imul(entropy ^ ((e.clientX * 73856093) ^ (e.clientY * 19349663) ^ (performance.now() * 1000)), 2654435761)) >>> 0; }, { passive: true });
+
+const still0 = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const phone = innerWidth < 700 || matchMedia("(pointer:coarse)").matches;
+
+/* ============ alien script: glyphs grown from the seed, readable in no language ============ */
+function glyphSet(r, n) {
+  const G = [];
+  for (let g = 0; g < n; g++) {
+    const nodes = []; for (let y = 0; y < 4; y++) for (let x = 0; x < 3; x++) nodes.push([x / 2, y / 3]);
+    const strokes = [], k = 2 + Math.floor(r() * 3);
+    for (let s = 0; s < k; s++) { const a = nodes[Math.floor(r() * 12)], b = nodes[Math.floor(r() * 12)], c = [(a[0] + b[0]) / 2 + (r() - .5) * .9, (a[1] + b[1]) / 2 + (r() - .5) * .6]; strokes.push([a, c, b]); }
+    const dots = r() < .55 ? [[r() < .5 ? 0 : 1, r() < .5 ? -0.18 : 1.18]] : [];
+    G.push({ strokes, dots, ring: r() < .18 });
+  }
+  return G;
+}
+function drawScript(cv, r, count, color, w, h, lineW) {
+  cv.width = w; cv.height = h; const x = cv.getContext("2d"); x.clearRect(0, 0, w, h);
+  const G = glyphSet(r, count), gw = w / (count * 1.35), gh = gw * 1.45, y0 = (h - gh) / 2;
+  x.strokeStyle = color; x.fillStyle = color; x.lineWidth = lineW; x.lineCap = "round"; x.lineJoin = "round"; x.shadowColor = color; x.shadowBlur = lineW * 3;
+  G.forEach((g, i) => {
+    const ox = i * gw * 1.35 + gw * .175;
+    g.strokes.forEach(([a, c, b]) => { x.beginPath(); x.moveTo(ox + a[0] * gw, y0 + a[1] * gh); x.quadraticCurveTo(ox + c[0] * gw, y0 + c[1] * gh, ox + b[0] * gw, y0 + b[1] * gh); x.stroke(); });
+    g.dots.forEach(([dx, dy]) => { x.beginPath(); x.arc(ox + dx * gw, y0 + dy * gh, lineW * 1.1, 0, 7); x.fill(); });
+    if (g.ring) { x.beginPath(); x.arc(ox + gw / 2, y0 + gh / 2, gw * .22, 0, 7); x.stroke(); }
+  });
+}
+
+/* ============ colour: cosine palettes no one has picked ============ */
+function newPalette(r) {
+  const a = [.55 + r() * .12, .55 + r() * .12, .55 + r() * .12], b = [.42 + r() * .12, .42 + r() * .12, .42 + r() * .12];
+  const c = [.6 + r() * .9, .6 + r() * .9, .6 + r() * .9], d = [r(), r(), r()];
+  const bg = [r() * .05, r() * .04, r() * .07];
+  return { a, b, c, d, bg };
+}
+const palCss = (p, t) => { const v = [0, 1, 2].map((i) => Math.round(255 * Math.min(1, Math.max(0, p.a[i] + p.b[i] * Math.cos(6.2832 * (p.c[i] * t + p.d[i])))))); return `rgb(${v.join(",")})`; };
+
+/* ============ WebGL2 raymarcher: 3-D slices of an 11-D fractal ============ */
+const cv = document.getElementById("v");
+const gl = cv.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
+if (!gl) { document.getElementById("nogl").style.display = "grid"; document.getElementById("gate").remove(); throw new Error("no webgl2"); }
+
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+const FS = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform vec2 uRes; uniform float uT; uniform vec3 uCam; uniform mat3 uRot;
+uniform float uE[33]; uniform float uOff[11]; uniform float uS; uniform float uR; uniform int uIter;
+uniform vec3 uPa, uPb, uPc, uPd, uBg; uniform float uHue; uniform float uWarp; uniform float uSeed; uniform mat3 uM; uniform vec3 uCA, uCB; uniform float uSA, uSB, uFA, uFB, uLA, uLB, uPHA, uPHB, uGrow, uDepth;
+const float C = 7.0;
+float h1(vec3 p){ p = fract(p * .1031 + uSeed + 1e-4); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+vec3 pal(float t){ return uPa + uPb * cos(6.28318 * (uPc * t + uPd)); }
+
+// an n-dimensional kaleidoscopic fractal, sampled on the 3-D slice spanned by the frame uE
+float kifs(vec3 q, int D, float hc, out float trap){
+  float x[11];
+  for (int i = 0; i < 11; i++) x[i] = q.x * uE[i] + q.y * uE[11 + i] + q.z * uE[22 + i];
+  for (int i = 3; i < 11; i++) if (i < D) x[i] += (fract(hc * float(i * 7 + 3)) - .5) * 1.1; else x[i] = 0.;   // each universe slices hyperspace somewhere else
+  float sc = 1.; trap = 1e3;
+  for (int it = 0; it < 9; it++){
+    if (it >= uIter) break;
+    for (int i = 0; i < 11; i++) x[i] = abs(x[i]);
+    for (int i = 0; i < 10; i++){ if (i + 1 >= D) break; if (x[i] < x[i + 1]) { float t = x[i]; x[i] = x[i + 1]; x[i + 1] = t; } }
+    float l = 0.;
+    for (int i = 0; i < 11; i++){ x[i] = x[i] * uS - uOff[i] * (uS - 1.); l += x[i] * x[i]; }
+    sc *= uS; trap = min(trap, l);
+  }
+  float l = 0.; for (int i = 0; i < 11; i++) l += x[i] * x[i];
+  return (sqrt(l) - uR) / sc;
+}
+struct Hit { float d; float trap; float shell; float hc; float bub; };
+// one multiverse layer. phc = the parent universe it was born inside; children inherit the parent's shape
+Hit sceneL(vec3 p0, float lvl, float fade, float phc, vec3 camL){
+  vec3 p = uM * p0;                                   // the lattice of universes is tilted, so no straight lines remain
+  vec3 id = floor(p / C + .5); vec3 q = p - id * C;
+  float hc = h1(id + lvl * 17.31);
+  float sh = mix(hc, phc, .7);                        // the shape it inherits
+  int D = 3 + int(floor(sh * 8.999));
+  Hit H; H.hc = hc; H.trap = 0.; H.shell = 9.;
+  vec3 b3 = C * .5 - abs(q); float wall = min(b3.x, min(b3.y, b3.z));
+  H.bub = wall;
+  if (fract(hc * 7.31) < .4) { H.d = wall + .1; return H; }   // much of every multiverse is empty void
+  // each universe drifts on its own, to rhythms built from irrational ratios: they never line up, never repeat
+  vec3 w = vec3(.071, .113, .0927) * (1. + fract(hc * vec3(17.1, 23.3, 29.7)));
+  vec3 j = (vec3(fract(hc * 3.7), fract(hc * 5.3), fract(hc * 9.1)) - .5) * 1.1 + sin(uT * w + hc * vec3(41., 57., 73.)) * .35;
+  q -= j;
+  float rb = (1.1 + 1.65 * fract(hc * 13.7)) * (1. + .05 * sin(uT * (.27 + fract(hc * 11.3) * .41) + hc * 19.) * sin(uT * .1618 + hc * 7.));
+  // it notices you: the closer you are, the more it shifts, as if aware of being watched
+  vec3 cq = uM * camL - id * C - j;
+  float aware = exp(-length(cq) / (rb * 2.2));
+  float a1 = uT * (fract(hc * 31.7) - .5) * .5 + aware * .9 * sin(uT * .7071 + hc * 3.), a2 = uT * (fract(hc * 37.3) - .5) * .37;
+  q.xz = mat2(cos(a1), -sin(a1), sin(a1), cos(a1)) * q.xz; q.xy = mat2(cos(a2), -sin(a2), sin(a2), cos(a2)) * q.xy;
+  float db = length(q) - rb;
+  H.bub = db;
+  H.shell = abs(db + .02) + (1. - fade) * .12 - aware * .015 * (1. + sin(uT * 2.2360 + hc * 50.));
+  if (db > .25) { H.d = db; return H; }
+  float k = rb / 1.35; float tr;
+  float f = kifs(q / k, D, sh + aware * .06 * sin(uT * 1.4142 + hc * 9.) + .012 * sin(uT * .3 + hc * 5.), tr) * k + (1. - fade) * rb * 1.3;   // as you dive in, the parent body dissolves into its children
+  H.d = max(f, db); H.trap = tr; return H;
+}
+// infinite zoom: the child multiverse lives inside the parent's bubbles, forever, in both directions
+Hit scene(vec3 p){
+  vec3 r = p - uCam;
+  Hit A = sceneL(uCA + r / uSA, uLA, uFA, uPHA, uCA); A.d *= uSA; A.shell *= uSA;
+  float box = (A.bub - uGrow) * uSA;                  // the parent's skin is the child's sky
+  Hit B = sceneL(uCB + r / uSB, uLB, uFB, uPHB, uCB); B.d = max(B.d * uSB, box); B.shell = max(B.shell * uSB, box);
+  Hit H; if (A.d < B.d) H = A; else H = B;
+  H.shell = min(A.shell, B.shell); return H;
+}
+vec3 nor(vec3 p, float e){ vec2 k = vec2(1, -1); return normalize(k.xyy * scene(p + k.xyy * e).d + k.yyx * scene(p + k.yyx * e).d + k.yxy * scene(p + k.yxy * e).d + k.xxx * scene(p + k.xxx * e).d); }
+void main(){
+  vec2 uv = (gl_FragCoord.xy * 2. - uRes) / uRes.y;
+  float dz = clamp(uDepth, -6., 12.);
+  vec2 dw = sin(uv.yx * 5. + uT * .4) * .006 * max(dz, 0.);          // deeper = more dreamlike
+  vec3 rd = uRot * normalize(vec3((uv + dw) * (1. + uWarp * .35), 1.55 - uWarp * .5));
+  vec3 ro = uCam;
+  float t = .05; float glow = 0.; Hit H; bool hit = false; int steps = 0;
+  for (int i = 0; i < 110; i++){
+    vec3 p = ro + rd * t; H = scene(p); steps = i;
+    glow += exp(-H.shell * 16.) * .022 * (1. - float(i) / 110.);
+    if (H.d < .002 * t + 1e-6) { hit = true; break; }
+    t += H.d * .82; if (t > 60.) break;
+  }
+  vec3 bg = uBg + pal(uv.y * .15 + uHue + dz * .045 + .5) * .025;
+  float sx = h1(floor(rd * 420.)); bg += step(.9985, sx) * vec3(.8) * (.4 + .6 * fract(sx * 91.));
+  vec3 col = bg;
+  if (hit){
+    vec3 p = ro + rd * t; vec3 n = nor(p, .0015 * t);
+    float ao = 1. - float(steps) / 110.;
+    vec3 L = normalize(vec3(.6, .8, -.3));
+    float dif = max(dot(n, L), 0.), rim = pow(1. - max(dot(n, -rd), 0.), 3.);
+    vec3 base = pal(log(1. + H.trap) * .22 + H.hc * .6 + uHue + dz * .045);
+    col = base * (.42 + 1.35 * dif) * (.5 + .5 * ao) + pal(H.hc + uHue + dz * .045 + .33) * rim * .9 + pow(max(dot(reflect(rd, n), L), 0.), 24.) * .55;
+    col = mix(col, bg, 1. - exp(-t * .028));
+  }
+  col += pal(H.hc + uHue + dz * .045 + .15) * glow * (1. + uWarp * 3.);
+  col *= clamp(1. - dz * .045, .5, 1.45); col = col / (1. + col * .35); col = pow(col, vec3(.92));
+  float vig = smoothstep(1.7, .3, length(uv)); col *= .55 + .45 * vig;
+  o = vec4(col, 1.);
+}`;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+const U = {}; ["uRes", "uT", "uCam", "uRot", "uE", "uOff", "uS", "uR", "uIter", "uPa", "uPb", "uPc", "uPd", "uBg", "uHue", "uWarp", "uSeed", "uM", "uCA", "uCB", "uSA", "uSB", "uFA", "uFB", "uLA", "uLB", "uPHA", "uPHB", "uGrow", "uDepth"].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
+
+/* ============ the universe's constants, all from the seed ============ */
+let P = newPalette(R), hue = 0, hueT = 0;
+const off = new Float32Array(11).map(() => .88 + R() * .24);
+const S = 1.78 + R() * .3, RAD = .5 + R() * .3;
+const speeds = [...Array(11)].map(() => (.03 + R() * .09) * (R() < .5 ? -1 : 1));
+const M3 = (() => { const a = R() * 6.283, b = R() * 6.283, c = R() * 6.283, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+  return [cb * cc, ca * sc + sa * sb * cc, sa * sc - ca * sb * cc, -cb * sc, ca * cc - sa * sb * sc, sa * cc + ca * sb * sc, sb, -sa * cb, ca * cb]; })(); // column-major
+gl.uniformMatrix3fv(U.uM, false, new Float32Array(M3));
+const tilt = (v) => [M3[0] * v[0] + M3[3] * v[1] + M3[6] * v[2], M3[1] * v[0] + M3[4] * v[1] + M3[7] * v[2], M3[2] * v[0] + M3[5] * v[1] + M3[8] * v[2]];
+gl.uniform1fv(U.uOff, off); gl.uniform1f(U.uS, S); gl.uniform1f(U.uR, RAD); gl.uniform1f(U.uSeed, R() * 100);
+function applyPalette() {
+  gl.uniform3fv(U.uPa, P.a); gl.uniform3fv(U.uPb, P.b); gl.uniform3fv(U.uPc, P.c); gl.uniform3fv(U.uPd, P.d); gl.uniform3fv(U.uBg, P.bg);
+  const fg = palCss(P, .35 + hueT); document.documentElement.style.setProperty("--fg", fg);
+  drawScript(document.getElementById("sig"), mulberry(entropy ^ 0x9e3779b9), 6, fg, 520, 120, 5);
+}
+
+/* the 3-D slicing frame inside 11-D space, turning through every hidden dimension */
+const E = new Float32Array(33);
+let dimPhase = 0, dimPhaseT = 0;
+function frame11(time) {
+  const b = [new Float32Array(11), new Float32Array(11), new Float32Array(11)]; b[0][0] = b[1][1] = b[2][2] = 1;
+  for (let k = 3; k < 11; k++) for (let a = 0; a < 3; a++) {
+    const ang = time * speeds[k] * (a + 1) * .6 + dimPhase * (.35 + .1 * k) + k * a * .7, c = Math.cos(ang), s = Math.sin(ang);
+    for (let j = 0; j < 3; j++) { const xa = b[j][a], xk = b[j][k]; b[j][a] = c * xa - s * xk; b[j][k] = s * xa + c * xk; }
+  }
+  for (let j = 0; j < 3; j++) E.set(b[j], j * 11);
+}
+
+/* ============ flight, look, leap ============ */
+const K = 6;                                   // each depth is six times smaller than the one holding it
+let zoom = 0, zoomV = 0, level = 0;             // level runs to +-infinity; every level is a different multiverse
+const rp = () => [(R() - .5) * 40, (R() - .5) * 40, (R() - .5) * 40];
+let LA = [0, 0, 0], LB = rp(), phA = R(), phB = R();
+const untilt = (v) => [M3[0] * v[0] + M3[1] * v[1] + M3[2] * v[2], M3[3] * v[0] + M3[4] * v[1] + M3[5] * v[2], M3[6] * v[0] + M3[7] * v[1] + M3[8] * v[2]];
+const fr = (v) => v - Math.floor(v);
+function nearestBubble(cam, lvl) {             // mirrors the shader: where the closest universe of this layer sits
+  const c = tilt(cam), b = [Math.floor(c[0] / 7 + .5), Math.floor(c[1] / 7 + .5), Math.floor(c[2] / 7 + .5)];
+  let best = null, bd = 1e9;
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) {
+    const id = [b[0] + i, b[1] + j, b[2] + k], o = lvl * 17.31, h = hcell(id[0] + o, id[1] + o, id[2] + o);
+    if (fr(h * 7.31) < .4) continue;
+    const wv = [.071 * (1 + fr(h * 17.1)), .113 * (1 + fr(h * 23.3)), .0927 * (1 + fr(h * 29.7))], ph = [41, 57, 73];
+    const ctr = [0, 1, 2].map((a) => id[a] * 7 + (fr(h * [3.7, 5.3, 9.1][a]) - .5) * 1.1 + Math.sin(time * wv[a] + h * ph[a]) * .35);
+    const d = Math.hypot(ctr[0] - c[0], ctr[1] - c[1], ctr[2] - c[2]);
+    if (d < bd) { bd = d; best = { x: untilt(ctr), h, rb: 1.1 + 1.65 * fr(h * 13.7), d }; }
+  }
+  return best;
+}
+let yaw = 0, pitch = 0, yawT = 0, pitchT = 0, z = 0, speed = still0 ? 0 : 1.1, warp = 0, frozen = false, drag = null, pinch = null, time = 0;
+const camBase = [0, 0];
+cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: yawT, pitch: pitchT, m: 0 }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.m += Math.abs(dx) + Math.abs(dy); yawT = drag.yaw - dx * .004; pitchT = Math.max(-1.2, Math.min(1.2, drag.pitch - dy * .004)); });
+cv.addEventListener("pointerup", () => { if (drag && drag.m < 8) leap(); drag = null; });
+cv.addEventListener("pointercancel", () => (drag = null));
+cv.addEventListener("wheel", (e) => { e.preventDefault(); zoomV -= e.deltaY * .0016; }, { passive: false });
+cv.addEventListener("touchmove", (e) => { if (e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) zoomV += (d - pinch) * .006; pinch = d; drag = null; } }, { passive: true });
+cv.addEventListener("touchend", () => (pinch = null));
+addEventListener("keydown", (e) => { if (e.key === " ") { e.preventDefault(); leap(); } if (e.key === "ArrowUp" || e.key === "+" || e.key === "=") zoomV += .5; if (e.key === "ArrowDown" || e.key === "-") zoomV -= .5; });
+function leap() { warp = 1; dimPhaseT += 1 + R() * 2.5; hueT += (R() - .5) * .35; chord(true); }
+document.getElementById("bLeap").onclick = leap;
+document.getElementById("bHue").onclick = () => { P = newPalette(mulberry(entropy ^ Date.now())); hueT = 0; hue = 0; applyPalette(); chord(true); };
+document.getElementById("bStill").onclick = (e) => { frozen = !frozen; e.currentTarget.setAttribute("aria-pressed", frozen); };
+
+/* ============ sound: a tuning from no culture, no century ============ */
+let AC = null, master = null, voices = [], soundOn = false;
+const base = 46 + R() * 40, ratios = [1, 1 + R() * .5, 1.5 + R() * .4, 2 + R() * .6, 2.9 + R() * .8, 3.7 + R()];
+function startSound() {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume();
+    if (!master) {
+      master = AC.createGain(); master.gain.value = 0;
+      const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = .7;
+      const dl = AC.createDelay(2), fb = AC.createGain(); dl.delayTime.value = .61; fb.gain.value = .42;
+      master.connect(lp); lp.connect(AC.destination); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(AC.destination);
+      voices = ratios.map((r, i) => {
+        const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+        o.type = i % 2 ? "sine" : "triangle"; o2.type = "sine"; o.frequency.value = base * r; o2.frequency.value = base * r * 1.0035;
+        g.gain.value = .12 / (1 + i * .6); lfo.frequency.value = .03 + R() * .08; lg.gain.value = g.gain.value * .8;
+        lfo.connect(lg).connect(g.gain); o.connect(g); o2.connect(g); g.connect(master); o.start(); o2.start(); lfo.start();
+        return { o, o2, r };
+      });
+    }
+    master.gain.cancelScheduledValues(AC.currentTime); master.gain.linearRampToValueAtTime(.55, AC.currentTime + 3);
+  } catch (err) { soundOn = false; }
+}
+function stopSound() { if (master) master.gain.linearRampToValueAtTime(0, AC.currentTime + 1.5); }
+function chord(glide) {
+  if (!AC || !soundOn) return;
+  const shift = Math.pow(2, (Math.round((R() - .5) * 7)) / 7.3);   // steps of a scale that has no name
+  voices.forEach((v, i) => { const f = base * v.r * shift * (i > 3 && R() < .4 ? 2 : 1); v.o.frequency.setTargetAtTime(f, AC.currentTime, glide ? 1.2 : .01); v.o2.frequency.setTargetAtTime(f * 1.0035, AC.currentTime, glide ? 1.2 : .01); });
+}
+document.getElementById("bSound").onclick = (e) => { soundOn = !soundOn; e.currentTarget.setAttribute("aria-pressed", soundOn); soundOn ? startSound() : stopSound(); };
+
+/* ============ dimension dots: how many dimensions the nearest universe has ============ */
+const dimsEl = document.getElementById("dims"); dimsEl.innerHTML = "<i></i>".repeat(11);
+const seedF = { v: 0 };
+function hcell(x, y, zz) { // mirrors the shader's hash so the dots tell the truth
+  const f = (v) => v - Math.floor(v);
+  let p = [f(x * .1031 + seedF.v + 1e-4), f(y * .1031 + seedF.v + 1e-4), f(zz * .1031 + seedF.v + 1e-4)];
+  const d = p[0] * (p[1] + 33.33) + p[1] * (p[2] + 33.33) + p[2] * (p[0] + 33.33); p = p.map((q) => q + d);
+  return f((p[0] + p[1]) * p[2]);
+}
+let lastD = -1;
+function updateDims(cam, fwd, lvl, ph) {
+  let best = 1e9, bd = 3;
+  for (let s = 1; s <= 4; s++) { const [px, py, pz] = tilt([cam[0] + fwd[0] * s * 3, cam[1] + fwd[1] * s * 3, cam[2] + fwd[2] * s * 3]);
+    const id = [Math.floor(px / 7 + .5), Math.floor(py / 7 + .5), Math.floor(pz / 7 + .5)], h = hcell(id[0] + lvl * 17.31, id[1] + lvl * 17.31, id[2] + lvl * 17.31);
+    if ((h * 7.31) % 1 < .4) continue;
+    const d = Math.hypot(px - id[0] * 7, py - id[1] * 7, pz - id[2] * 7);
+    if (d < best) { best = d; bd = 3 + Math.floor((h * .3 + ph * .7) * 8.999); } }
+  if (bd !== lastD) { lastD = bd; [...dimsEl.children].forEach((el, i) => el.classList.toggle("on", i < bd)); }
+}
+
+/* ============ adaptive resolution: smooth first, sharp when the device allows ============ */
+let scale = phone ? .42 : .62, iter = phone ? 6 : 8, ft = 16, lastT = performance.now();
+function resize() { const dpr = Math.min(devicePixelRatio, 2); cv.width = Math.max(2, Math.floor(innerWidth * dpr * scale)); cv.height = Math.max(2, Math.floor(innerHeight * dpr * scale)); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.uRes, cv.width, cv.height); }
+addEventListener("resize", resize);
+
+const rot = new Float32Array(9);
+function loop(now) {
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; ft = ft * .92 + dt * 1000 * .08;
+  if (ft > 40 && scale > .3) { scale = Math.max(.3, scale - .04); if (iter > 5) iter--; resize(); }
+  else if (ft < 18 && scale < (phone ? .7 : 1)) { scale = Math.min(phone ? .7 : 1, scale + .01); resize(); }
+  if (!frozen) time += dt;
+  warp *= Math.pow(.25, dt); dimPhase += (dimPhaseT - dimPhase) * Math.min(1, dt * 1.4); hue += (hueT - hue) * Math.min(1, dt * .8);
+  const mv = frozen ? 0 : dt * speed * (1 + warp * 9);
+  yaw += (yawT - yaw) * Math.min(1, dt * 4); pitch += (pitchT - pitch) * Math.min(1, dt * 4);
+  zoomV *= Math.pow(.18, dt); zoom += zoomV * dt * 1.6;
+  while (zoom >= 1) {                         // dived through: the child becomes the parent, a new child waits inside
+    zoom -= 1; level++; LA = LB; phA = phB; LB = [LA[0] + (R() - .5) * 40, LA[1] + (R() - .5) * 40, LA[2] + (R() - .5) * 40];
+    const nb = nearestBubble(LA, level); phB = nb ? nb.h : R(); chord(true);
+  }
+  while (zoom < 0) {                          // surfaced: the parent becomes the child, and a grandparent holds it
+    zoom += 1; level--; LB = LA; phB = phA; phA = R();
+    const nb = nearestBubble(rp(), level); LA = nb ? nb.x.map((v) => v + (R() - .5) * .4) : rp(); chord(true);
+  }
+  const sA = Math.pow(K, zoom), sB = sA / K;
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const fA = 1 - sm(.45, 1, zoom), fB = sm(.05, .6, zoom);
+  if (zoomV > .03 && zoom < .9) {             // diving in pulls you into the nearest parent universe
+    const nb = nearestBubble(LA, level);
+    if (nb) { const k = Math.min(1, dt * 1.5 * zoomV); for (let i = 0; i < 3; i++) { const dl = (nb.x[i] - LA[i]) * k * sA; LA[i] += dl / sA; LB[i] += dl / sB; } }
+  }
+  const swayX = Math.sin(time * .07), swayY = Math.cos(time * .053);
+  const cam = [0, 0, 0];
+  const cy = Math.cos(yaw + Math.sin(time * .07) * .25), sy = Math.sin(yaw + Math.sin(time * .07) * .25), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  // camera basis: looks along -z by default
+  const f = [-sy * cp, sp, -cy * cp], r = [cy, 0, -sy], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  rot.set([r[0], r[1], r[2], u[0], u[1], u[2], f[0], f[1], f[2]]);
+  for (let i = 0; i < 3; i++) { const dl = f[i] * mv + [swayX, swayY, 0][i] * mv * .4; LA[i] += dl / sA; LB[i] += dl / sB; }
+  gl.uniform3fv(U.uCA, LA); gl.uniform3fv(U.uCB, LB); gl.uniform1f(U.uSA, sA); gl.uniform1f(U.uSB, sB);
+  gl.uniform1f(U.uFA, fA); gl.uniform1f(U.uFB, fB); gl.uniform1f(U.uLA, level); gl.uniform1f(U.uLB, level + 1);
+  gl.uniform1f(U.uPHA, phA); gl.uniform1f(U.uPHB, phB); gl.uniform1f(U.uGrow, 6 * sm(.6, 1, zoom)); gl.uniform1f(U.uDepth, level + zoom);
+  frame11(time);
+  gl.uniform1f(U.uT, time); gl.uniform3fv(U.uCam, cam); gl.uniformMatrix3fv(U.uRot, false, rot); gl.uniform1fv(U.uE, E);
+  gl.uniform1i(U.uIter, iter); gl.uniform1f(U.uHue, hue); gl.uniform1f(U.uWarp, warp);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  updateDims(zoom < .5 ? LA : LB, f, zoom < .5 ? level : level + 1, zoom < .5 ? phA : phB);
+  requestAnimationFrame(loop);
+}
+
+/* ============ gate ============ */
+const seedU = R() * 100; gl.uniform1f(U.uSeed, seedU); seedF.v = seedU;
+applyPalette();
+drawScript(document.getElementById("gateGlyphs"), mulberry(rnd32[2] ^ entropy), 5, getComputedStyle(document.documentElement).getPropertyValue("--fg"), 700, 200, 6);
+resize(); requestAnimationFrame(loop);
+const gate = document.getElementById("gate");
+function enter() {
+  gate.classList.add("gone"); setTimeout(() => gate.remove(), 1700);
+  const h = document.getElementById("hint"); h.classList.add("show"); setTimeout(() => h.classList.remove("show"), 4200);
+  soundOn = true; document.getElementById("bSound").setAttribute("aria-pressed", "true"); startSound();
+}
+gate.addEventListener("click", enter); gate.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") enter(); }); gate.tabIndex = 0;
+}
+</script>
+</body>
+</html>
